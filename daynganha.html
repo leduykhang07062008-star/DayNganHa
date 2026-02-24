@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đại Lưu Trữ Vũ Trụ - An</title>
+    <style>
+        :root {
+            --bg: #020617;
+            --primary: #60a5fa;
+            --zodiac: #c084fc;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0; background-color: var(--bg); color: #f1f5f9;
+            font-family: 'Segoe UI', system-ui, sans-serif; overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 50%, #1e1b4b 0%, #020617 100%);
+            line-height: 1.6;
+        }
+
+        #star-canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        header {
+            height: 40vh; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+
+        header h1 {
+            font-size: 3rem; font-weight: 200; letter-spacing: 12px;
+            background: linear-gradient(to right, #fff, var(--primary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .container { max-width: 1200px; margin: auto; padding: 20px; }
+        .section-title { text-align: center; font-size: 2rem; margin: 60px 0 30px; letter-spacing: 5px; color: var(--primary); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; }
+
+        .card {
+            background: var(--glass); border-radius: 15px; border: 1px solid var(--border);
+            overflow: hidden; cursor: pointer; transition: 0.4s; backdrop-filter: blur(10px);
+        }
+
+        .card:hover { transform: translateY(-10px); border-color: var(--primary); box-shadow: 0 0 20px rgba(96,165,250,0.2); }
+        .card-img { width: 100%; height: 200px; object-fit: cover; }
+        .card-body { padding: 20px; text-align: center; }
+
+        /* MODAL */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: none;
+            justify-content: center; align-items: center; z-index: 2000;
+        }
+
+        .modal-content {
+            background: #0f172a; width: 90%; max-width: 850px;
+            padding: 40px; border-radius: 20px; border: 1px solid var(--primary);
+            max-height: 85vh; overflow-y: auto; position: relative;
+        }
+
+        .close-btn { position: absolute; top: 20px; right: 25px; font-size: 2rem; cursor: pointer; color: var(--primary); }
+        .info-block { margin-bottom: 20px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; }
+        .info-block b { display: block; color: var(--primary); text-transform: uppercase; font-size: 0.8rem; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<canvas id="star-canvas"></canvas>
+
+<header>
+    <h1>THE ARCHIVE</h1>
+    <p>Bản đồ chi tiết 8 hành tinh & 12 cung hoàng đạo</p>
+</header>
+
+<div class="container">
+    <h2 class="section-title">Hệ Mặt Trời</h2>
+    <div class="grid" id="planetGrid"></div>
+
+    <h2 class="section-title" style="color: var(--zodiac);">12 Cung Hoàng Đạo</h2>
+    <div class="grid" id="zodiacGrid"></div>
+</div>
+
+<div class="modal" id="infoModal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+    const planets = [
+        {
+            name: "Sao Thủy (Mercury)",
+            img: "https://images.unsplash.com/photo-1614732414444-096e5f1122d5?w=500",
+            dist: "77 triệu km",
+            human: "Chưa đặt chân đến.",
+            nations: "Mỹ (NASA), EU (ESA), Nhật Bản (JAXA).",
+            names: "Tàu Mariner 10, Messenger, BepiColombo.",
+            temp: "-173°C đến 427°C.",
+            harsh: "Bức xạ mặt trời cực lớn, không có khí quyển bảo vệ."
+        },
+        {
+            name: "Sao Kim (Venus)",
+            img: "https://images.unsplash.com/photo-1614313913007-2b4ae8ce32d6?w=500",
+            dist: "41 triệu km",
+            human: "Chưa đặt chân đến.",
+            nations: "Liên Xô, Mỹ.",
+            names: "Dòng tàu Venera (Liên Xô), Magellan (NASA).",
+            temp: "465°C (Nóng nhất hệ).",
+            harsh: "Áp suất nghiền nát xương, mưa axit sunfuric, hiệu ứng nhà kính cực độ."
+        },
+        {
+            name: "Trái Đất (Earth)",
+            img: "https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?w=500",
+            dist: "0 km",
+            human: "Nơi sinh sống của loài người.",
+            nations: "Tất cả các quốc gia.",
+            names: "8 tỷ dân.",
+            temp: "-89°C đến 58°C.",
+            harsh: "An toàn nhất, nhưng có thiên tai và biến đổi khí hậu."
+        },
+        {
+            name: "Sao Hỏa (Mars)",
+            img: "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?w=500",
+            dist: "225 triệu km",
+            human: "Chưa (Kế hoạch năm 2030).",
+            nations: "Mỹ, Nga, Trung Quốc, UAE, Ấn Độ.",
+            names: "Robot Curiosity, Perseverance, Chúc Dung (Zhurong).",
+            temp: "-125°C đến 20°C.",
+            harsh: "Áp suất thấp, bão bụi toàn cầu, bức xạ ion hóa."
+        },
+        {
+            name: "Sao Mộc (Jupiter)",
+            img: "https://images.unsplash.com/photo-1614728263952-84ea256f9679?w=500",
+            dist: "778 triệu km",
+            human: "Chưa (Không có bề mặt rắn).",
+            nations: "Mỹ (NASA).",
+            names: "Tàu Voyager 1, Galileo, Juno.",
+            temp: "-145°C.",
+            harsh: "Từ trường cực mạnh, áp suất khí quyển kinh khủng, bức xạ chết người."
+        },
+        {
+            name: "Sao Thổ (Saturn)",
+            img: "https://images.unsplash.com/photo-1614732484003-ef9881555dc3?w=500",
+            dist: "1.4 tỷ km",
+            human: "Chưa.",
+            nations: "Mỹ, Châu Âu.",
+            names: "Tàu Cassini-Huygens, Pioneer 11.",
+            temp: "-178°C.",
+            harsh: "Gió bão nhanh 1,800 km/h, không có nơi hạ cánh rắn."
+        },
+        {
+            name: "Sao Thiên Vương (Uranus)",
+            img: "https://images.unsplash.com/photo-1614732821445-4421b40443fb?w=500",
+            dist: "2.8 tỷ km",
+            human: "Chưa.",
+            nations: "Mỹ (NASA).",
+            names: "Tàu Voyager 2.",
+            temp: "-224°C (Lạnh nhất).",
+            harsh: "Độ nghiêng trục bất thường gây mùa khắc nghiệt, mưa kim cương."
+        },
+        {
+            name: "Sao Hải Vương (Neptune)",
+            img: "https://images.unsplash.com/photo-1614726339050-d7c093a29958?w=500",
+            dist: "4.5 tỷ km",
+            human: "Chưa.",
+            nations: "Mỹ.",
+            names: "Tàu Voyager 2.",
+            temp: "-214°C.",
+            harsh: "Gió siêu thanh nhanh nhất hệ, bóng tối vĩnh cửu."
+        }
+    ];
+
+    const zodiacs = [
+        { name: "Bạch Dương", legend: "Cừu lông vàng Chrysomallus cứu Phrixus.", stars: "Hamal, Sheratan", shape: "Sừng cừu", img: "https://images.unsplash.com/photo-1504333638930-c8787321eba0?w=500" },
+        { name: "Kim Ngưu", legend: "Zeus hóa thân thành bò trắng bắt Europa.", stars: "Aldebaran, Elnath", shape: "Mặt bò", img: "https://images.unsplash.com/photo-1506318137071-a8e063b497a1?w=500" },
+        { name: "Song Tử", legend: "Tình anh em của Castor và Pollux.", stars: "Castor, Pollux", shape: "Hai người", img: "https://images.unsplash.com/photo-1532386233227-02322a1d5622?w=500" },
+        { name: "Cự Giải", legend: "Con cua bảo vệ nữ thần Hera.", stars: "Acubens, Al Tarf", shape: "Càng cua", img: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=500" },
+        { name: "Sư Tử", legend: "Sư tử Nemea bị Hercules đánh bại.", stars: "Regulus, Denebola", shape: "Sư tử nằm", img: "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?w=500" },
+        { name: "Xử Nữ", legend: "Nữ thần Astraea rời bỏ Trái Đất.", stars: "Spica, Zavijava", shape: "Trinh nữ", img: "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=500" },
+        { name: "Thiên Bình", legend: "Chiếc cân của công lý thần Themis.", stars: "Zubenelgenubi", shape: "Cái cân", img: "https://images.unsplash.com/photo-1506318137071-a8e063b497a1?w=500" },
+        { name: "Bọ Cạp", legend: "Bọ cạp trừng trị thợ săn Orion.", stars: "Antares, Shaula", shape: "Chữ S/Bọ cạp", img: "https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=500" },
+        { name: "Nhân Mã", legend: "Thần Chiron thông thái và nhân hậu.", stars: "Rukbat, Nunki", shape: "Ấm trà/Cung thủ", img: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=500" },
+        { name: "Ma Kết", legend: "Thần Pan biến nửa thân thành cá.", stars: "Deneb Algedi", shape: "Dê đuôi cá", img: "https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=500" },
+        { name: "Bảo Bình", legend: "Chàng Ganymede rót nước cho chư thần.", stars: "Sadalsuud", shape: "Bình nước", img: "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=500" },
+        { name: "Song Ngư", legend: "Aphrodite và Eros biến thành cá.", stars: "Alrescha", shape: "Hai con cá", img: "https://images.unsplash.com/photo-1506318137071-a8e063b497a1?w=500" }
+    ];
+
+    function init() {
+        const pGrid = document.getElementById('planetGrid');
+        planets.forEach(p => {
+            pGrid.innerHTML += `
+                <div class="card" onclick="showPlanet('${p.name}')">
+                    <img src="${p.img}" class="card-img">
+                    <div class="card-body"><h3>${p.name}</h3></div>
+                </div>`;
+        });
+
+        const zGrid = document.getElementById('zodiacGrid');
+        zodiacs.forEach(z => {
+            zGrid.innerHTML += `
+                <div class="card" onclick="showZodiac('${z.name}')">
+                    <img src="${z.img}" class="card-img">
+                    <div class="card-body"><h3>${z.name}</h3></div>
+                </div>`;
+        });
+    }
+
+    function showPlanet(name) {
+        const p = planets.find(x => x.name === name);
+        const html = `
+            <h2 style="color:var(--primary)">${p.name}</h2>
+            <div class="info-block"><b>Khoảng cách:</b> ${p.dist}</div>
+            <div class="info-block"><b>Con người đã đến chưa:</b> ${p.human}</div>
+            <div class="info-block"><b>Quốc gia & Tàu thăm dò:</b> ${p.nations} - ${p.names}</div>
+            <div class="info-block"><b>Nhiệt độ:</b> ${p.temp}</div>
+            <div class="info-block"><b>Sự khắc nghiệt:</b> ${p.harsh}</div>
+        `;
+        openModal(html);
+    }
+
+    function showZodiac(name) {
+        const z = zodiacs.find(x => x.name === name);
+        const html = `
+            <h2 style="color:var(--zodiac)">${z.name}</h2>
+            <div class="info-block"><b>Truyền thuyết:</b> ${z.legend}</div>
+            <div class="info-block"><b>Các ngôi sao chính:</b> ${z.stars}</div>
+            <div class="info-block"><b>Hình dạng:</b> ${z.shape}</div>
+        `;
+        openModal(html);
+    }
+
+    function openModal(html) {
+        document.getElementById('modalBody').innerHTML = html;
+        document.getElementById('infoModal').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+        document.getElementById('infoModal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+
+    // Hiệu ứng sao
+    const canvas = document.getElementById('star-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const stars = [];
+    for(let i=0; i<150; i++) stars.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, s: Math.random()*2});
+    function anim() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "white";
+        stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, Math.PI*2); ctx.fill(); s.y += 0.2; if(s.y > canvas.height) s.y = 0; });
+        requestAnimationFrame(anim);
+    }
+    anim();
+    init();
+</script>
+</body>
+</html>
